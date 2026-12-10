@@ -1,0 +1,10 @@
+# Virtual environment & caches
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+
+# Generated build/QA outputs
+dist_qa/
+dist_release/

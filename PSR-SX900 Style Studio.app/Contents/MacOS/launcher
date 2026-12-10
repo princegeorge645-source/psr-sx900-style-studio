@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Resolve folder containing the .app bundle dynamically (works for any user/Mac)
+ROOT_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+SUPPORT_DIR="$HOME/Library/Application Support/PSR-SX900 Style Studio"
+VENV_DIR="$SUPPORT_DIR/.venv"
+ARCH="$(uname -m)"
+
+# Use local .venv if it exists and matches this Mac's CPU architecture (arm64 vs x86_64)
+if [ -x "$ROOT_DIR/.venv/bin/python" ]; then
+  VENV_ARCH="$("$ROOT_DIR/.venv/bin/python" -c "import platform; print(platform.machine())" 2>/dev/null || echo "")"
+  if [ "$VENV_ARCH" = "$ARCH" ]; then
+    VENV_DIR="$ROOT_DIR/.venv"
+  fi
+fi
+
+# First-time native setup (e.g. on M4 Apple Silicon MacBook Pro)
+if [ ! -x "$VENV_DIR/bin/python" ] || ! "$VENV_DIR/bin/python" -c "import fastapi, uvicorn, mido, soundfile" 2>/dev/null; then
+  PY_BIN="$(command -v python3.11 || command -v python3.12 || command -v python3 || true)"
+  if [ -z "$PY_BIN" ]; then
+    osascript -e 'display dialog "Python 3 is required. Please install Python 3 from python.org or Homebrew (brew install python)." buttons {"OK"} default button "OK" with icon stop'
+    exit 1
+  fi
+  osascript -e 'display notification "First-time setup: installing audio engine for this Mac (takes ~30 seconds)..." with title "PSR-SX900 Style Studio"' || true
+  mkdir -p "$SUPPORT_DIR"
+  "$PY_BIN" -m venv "$VENV_DIR"
+  "$VENV_DIR/bin/python" -m pip install --upgrade pip >/tmp/psr_sx900_setup.log 2>&1
+  "$VENV_DIR/bin/python" -m pip install -r "$ROOT_DIR/requirements.txt" >>/tmp/psr_sx900_setup.log 2>&1
+fi
+
+cd "$ROOT_DIR"
+if ! curl -sf "http://127.0.0.1:8765/api/health" >/dev/null 2>&1; then
+  nohup "$VENV_DIR/bin/python" -m uvicorn backend.server:app --host 127.0.0.1 --port 8765 >/tmp/psr_sx900_studio.log 2>&1 &
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    if curl -sf "http://127.0.0.1:8765/api/health" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 0.4
+  done
+fi
+open "http://127.0.0.1:8765"
+exit 0

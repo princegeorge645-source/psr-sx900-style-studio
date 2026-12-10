@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PSR-SX900 Style & Drum Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="studio-shell">
+  <!-- ZONE 1: TOP TRANSPORT & MASTER BAR -->
+  <header class="top-bar">
+    <div class="brand">PSR-SX900 Style &amp; Drum Studio</div>
+
+    <div class="pill-group">
+      <input id="projectTitle" type="text" value="New PSR-SX900 Style" style="width:155px" title="Style Title" />
+      <select id="categoryCode" title="Category Icon Suffix (.Sxxx.STY)">
+        <option value="S837">.S837 (World/Indian)</option>
+        <option value="S084">.S084 (Indian/Folk)</option>
+        <option value="T108">.T108 (Tyros World)</option>
+        <option value="S930">.S930 (Pop/Rock)</option>
+        <option value="S910">.S910 (Ballad)</option>
+        <option value="S950">.S950 (Dance)</option>
+        <option value="S970">.S970 (R&amp;B/Funk)</option>
+      </select>
+      <label style="font-size:10px;color:var(--text-1)">BPM</label>
+      <input id="masterBpm" type="number" min="30" max="300" value="108" style="width:56px" />
+      <select id="masterTimeSig" title="Basic Time Signature">
+        <option value="4/4">4/4</option>
+        <option value="3/4">3/4</option>
+        <option value="6/8">6/8</option>
+        <option value="5/4">5/4</option>
+        <option value="7/8">7/8</option>
+      </select>
+      <select id="formatMode" title="Yamaha Format Mode">
+        <option value="SFF1">SFF1</option>
+        <option value="SFF2">SFF2</option>
+        <option value="AUDIO">Audio Style (AASM)</option>
+      </select>
+    </div>
+
+    <div class="pill-group">
+      <button id="btnPlay" class="success">&#9654; Play</button>
+      <button id="btnStop">&#9632; Stop</button>
+      <button id="btnLoop" class="active">Loop</button>
+      <button id="btnChordLooper" title="Hands-Free Chord Looper">Chord Loop: OFF</button>
+      <button id="btnAbCompare" title="Section A/B Compare">A/B Compare</button>
+    </div>
+
+    <div class="pill-group">
+      <select id="midiOutSelect" title="USB-MIDI Output Port"><option value="">WebAudio (Local)</option></select>
+      <select id="midiInSelect" title="USB-MIDI Input Port"><option value="">No MIDI In</option></select>
+      <button id="btnRefreshMidi" title="Refresh CoreMIDI Ports">&#8635;</button>
+    </div>
+
+    <div class="pill-group">
+      <button id="btnToggleMixer" title="Collapse/Expand Mixer">Hide Mixer</button>
+      <button id="btnUndo" title="Undo">&#8630; Undo</button>
+      <button id="btnRedo" title="Redo">&#8631; Redo</button>
+      <button id="btnValidate" class="warn">Validate</button>
+      <button id="btnExportSty" class="primary">Export .STY</button>
+    </div>
+  </header>
+
+  <!-- MAIN 3-COLUMN WORKSPACE -->
+  <div class="main-body">
+    <!-- ZONE 2: LEFT SIDEBAR (SECTIONS & YEM KIT REGISTRY) -->
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Style Sections</span>
+          <button id="btnAddSection" title="Add Section">+ Sec</button>
+        </div>
+        <div id="sectionsList"></div>
+        <div id="sectionProps" class="col-flex" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px">
+          <div class="row-flex">
+            <label>Bars</label><input id="secBars" type="number" min="1" max="32" value="4" style="width:48px" />
+            <label>Meter</label>
+            <select id="secMeter">
+              <option value="4/4">4/4</option><option value="3/4">3/4</option>
+              <option value="6/8">6/8</option><option value="2/4">2/4</option>
+              <option value="5/4">5/4</option><option value="7/8">7/8</option>
+            </select>
+            <label>BPM</label><input id="secBpm" type="number" min="30" max="300" value="108" style="width:52px" />
+          </div>
+          <div class="row-flex">
+            <label>Feel</label>
+            <select id="secFeel" style="flex:1">
+              <option value="straight">Straight</option>
+              <option value="triplet">Triplet</option>
+              <option value="steady_eighth">6/8↔3/4 Steady 8th</option>
+              <option value="steady_pulse">6/8↔3/4 Steady Pulse (1.5x)</option>
+            </select>
+          </div>
+          <div class="row-flex">
+            <button id="btnDupSec" style="flex:1">Duplicate</button>
+            <button id="btnEscalateAD" style="flex:1">Main A→D</button>
+            <button id="btnHalfTime">½x</button>
+            <button id="btnDoubleTime">2x</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>Tone Folder Browser</span>
+          <button id="btnSelectToneFolder" class="primary">Select Folder</button>
+        </div>
+        <div class="col-flex" style="margin-bottom:6px">
+          <div id="toneFolderPath" style="font-size:10px;color:var(--text-1);word-break:break-all">No tone folder selected</div>
+          <div class="row-flex">
+            <input id="toneSearchInput" type="text" placeholder="Search tones..." style="flex:1" />
+            <select id="toneCategorySelect" style="width:95px"><option value="">All Folders</option></select>
+          </div>
+          <div id="toneList" style="max-height:175px;overflow-y:auto;background:var(--bg-1);border:1px solid var(--border);border-radius:4px;padding:4px" class="col-flex"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">
+          <span>Saved Custom Kits (.SF2 / MSB 62)</span>
+        </div>
+        <div id="savedCustomKitsList" class="col-flex"></div>
+        <div class="col-flex" style="margin-top:8px;border-top:1px solid var(--border);padding-top:6px">
+          <div style="font-size:10px;color:var(--text-1)">Batch .STY Kit Swapper &amp; YEM WAV Prep:</div>
+          <input id="swapStyInput" type="file" accept=".sty,.STY" />
+          <button id="btnSwapStyKit">Swap Ch 9 to Manual MSB=62</button>
+          <input id="yemWavInput" type="file" accept=".wav,.WAV" />
+          <button id="btnPrepYemWav">Prep 44.1k/16-bit YEM WAV</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ZONE 3: CENTER WORKSPACE (MIXER + MULTI-TAB EDITOR) -->
+    <main class="center-workspace">
+      <!-- Center-Top: 9-Channel Style Mixer -->
+      <section id="mixerRow" class="mixer-strip-row"></section>
+
+      <!-- Center-Bottom: Multi-Tab Editor -->
+      <section class="editor-zone">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="tabSeq">1. Step Sequencer &amp; Grid</button>
+          <button class="tab-btn" data-tab="tabCasm">2. CASM Arranger Brain</button>
+          <button class="tab-btn" data-tab="tabKeys">3. 61-Key Mapper &amp; .SF2</button>
+          <button class="tab-btn" data-tab="tabAudio">4. Audio Style (AASM) Slicer</button>
+          <button class="tab-btn" data-tab="tabCustomKit">5. YEM Capture &amp; Auto-Slicer</button>
+        </div>
+
+        <!-- TAB 1: STEP SEQUENCER -->
+        <div id="tabSeq" class="tab-content active">
+          <div class="seq-toolbar">
+            <label>Edit Channel:</label>
+            <select id="seqChannelSelect">
+              <option value="9">Ch 9 - Rhythm 1</option>
+              <option value="10">Ch 10 - Rhythm 2</option>
+              <option value="11">Ch 11 - Bass</option>
+              <option value="12">Ch 12 - Chord 1</option>
+              <option value="13">Ch 13 - Chord 2</option>
+              <option value="14">Ch 14 - Pad</option>
+              <option value="15">Ch 15 - Phrase 1</option>
+              <option value="16">Ch 16 - Phrase 2</option>
+            </select>
+            <label>Grid:</label>
+            <select id="seqResolution" title="Step Sequencer Grid Resolution">
+              <option value="480">1/4</option>
+              <option value="240">1/8</option>
+              <option value="120" selected>1/16</option>
+              <option value="60">1/32</option>
+              <option value="160">1/8T</option>
+              <option value="80">1/16T</option>
+            </select>
+            <label>Brush:</label>
+            <select id="seqBrushMode">
+              <option value="normal">Normal Hit</option>
+              <option value="ratchet4">Ratchet 1/32 (4x)</option>
+              <option value="ratchet3">Triplet Roll (3x)</option>
+            </select>
+            <label>Velocity:</label>
+            <input id="seqVelocity" type="range" min="20" max="127" value="105" style="width:75px" />
+            <button id="btnClearChan">Clear Ch</button>
+          </div>
+          <div id="seqGrid" class="seq-grid"></div>
+        </div>
+
+        <!-- TAB 2: CASM ARRANGER BRAIN & STRESS TESTER -->
+        <div id="tabCasm" class="tab-content">
+          <div class="row-flex" style="margin-bottom:8px">
+            <strong>CASM Channel Mapping &amp; Chord Stress Tester:</strong>
+            <select id="stressChord">
+              <option value="Cmaj">Cmaj</option>
+              <option value="Cm7">Cm7</option>
+              <option value="F#dim">F#dim</option>
+              <option value="Csus4">Csus4</option>
+              <option value="C/G">C/G (Slash)</option>
+              <option value="F/A">F/A (Slash)</option>
+            </select>
+            <button id="btnRunStress" class="primary">Run Chord Stress Test</button>
+          </div>
+          <div id="casmTableWrap"></div>
+          <div id="stressResults" class="panel" style="margin-top:8px;display:none"></div>
+        </div>
+
+        <!-- TAB 3: 61-KEY VISUAL DRUM KIT MAPPER & .SF2 BUILDER -->
+        <div id="tabKeys" class="tab-content">
+          <div class="row-flex" style="margin-bottom:6px">
+            <input id="customKitName" type="text" value="My Custom YEM Kit" style="width:145px" title="Custom Kit Name" />
+            <span id="mappedKeyCountBadge" style="background:var(--bg-3);border:1px solid var(--border);padding:3px 7px;border-radius:4px;font-size:10px;color:var(--accent)">0 mapped</span>
+            <label>Start:</label>
+            <input id="autoFillStartNote" type="number" min="36" max="96" value="36" style="width:46px" title="Start MIDI Note (36 = C1)" />
+            <button id="btnAutoFillKeys" class="warn">1-Click Auto-Fill Keys</button>
+            <button id="btnClearAllKeys" class="btn-danger-outline">Clear All Keys</button>
+            <button id="btnToggleKeySize" title="Toggle Large Keys / Fit All 61">Large Keys</button>
+            <button id="btnCustomKitSave">Save Kit</button>
+            <button id="btnCustomKitLoadCh9" class="success">Load Ch 9</button>
+            <button id="btnCustomKitLoadCh10" class="success">Load Ch 10</button>
+            <button id="btnKeysTestSound">Test Sound</button>
+            <button id="btnCustomKitExportSf2" class="primary">Export .SF2 for YEM</button>
+            <button id="btnExportBuildSheet">Build Sheet</button>
+          </div>
+          <div class="row-flex" style="margin-bottom:6px;justify-content:space-between">
+            <div class="row-flex">
+              <span style="font-size:10px;color:var(--text-1)">Octave Jump:</span>
+              <button data-jump-midi="36">C1</button>
+              <button data-jump-midi="48">C2</button>
+              <button data-jump-midi="60">C3</button>
+              <button data-jump-midi="72">C4</button>
+              <button data-jump-midi="84">C5</button>
+              <button data-jump-midi="96">C6</button>
+            </div>
+            <span style="font-size:10px;color:var(--text-1)">Drag tones onto keys · Split: <span style="color:var(--accent-2)">F#2</span> · Red = Unmapped .STY Note</span>
+          </div>
+          <div id="keyboard61" class="keyboard-wrap"></div>
+          <div id="keyInspector" class="panel" style="margin-top:8px">
+            <div class="row-flex">
+              <strong id="inspNoteLabel" style="color:var(--accent)">Key 36 (C1)</strong>
+              <label>Label</label><input id="inspLabel" type="text" style="width:130px" />
+              <label>Vol</label><input id="inspVol" type="number" min="0" max="127" value="127" style="width:48px" />
+              <label>Pan</label><input id="inspPan" type="number" min="-64" max="63" value="0" style="width:48px" />
+              <label>Choke</label><input id="inspChoke" type="number" min="0" max="15" value="0" style="width:44px" />
+              <button id="btnInspSaveKey" class="primary">Update Key</button>
+              <button id="btnInspClearKey">Clear Key</button>
+            </div>
+          </div>
+          <div id="buildSheetPreview" class="panel" style="margin-top:8px;white-space:pre-wrap;font-family:monospace;display:none"></div>
+        </div>
+
+        <!-- TAB 4: AUDIO STYLE (AASM / AFil / AWav) LOOP SLICER -->
+        <div id="tabAudio" class="tab-content">
+          <div class="row-flex" style="margin-bottom:8px">
+            <input id="audioWavFile" type="file" accept=".wav,.WAV" />
+            <label>Sensitivity:</label>
+            <input id="audioSens" type="range" min="0.1" max="0.8" step="0.05" value="0.25" style="width:80px" />
+            <button id="btnSliceAudio" class="primary">Load &amp; Auto-Slice (SPnt)</button>
+            <button id="btnAudioToMidi">Audio → MIDI Drums</button>
+            <button id="btnExtractWav">Extract .WAV from .STY</button>
+          </div>
+          <canvas id="waveformCanvas" width="760" height="140" style="width:100%;height:140px;background:var(--bg-1);border:1px solid var(--border);border-radius:6px"></canvas>
+          <div id="audioSliceInfo" style="margin-top:6px;color:var(--text-1)"></div>
+        </div>
+
+        <!-- TAB 5: YEM SAMPLE CAPTURE (BLACKHOLE) & AUTO-SLICER -->
+        <div id="tabCustomKit" class="tab-content">
+          <div class="panel">
+            <div class="panel-title"><span>Capture from YEM (BlackHole 2ch) &amp; Silence Auto-Slicer</span></div>
+            <div class="col-flex">
+              <div class="row-flex">
+                <select id="bhInputSelect" style="flex:1"><option value="">Audio Input (BlackHole 2ch)</option></select>
+                <button id="btnBhRefresh">&#8635;</button>
+                <button id="btnBhRecord" class="warn">Record</button>
+              </div>
+              <div class="row-flex">
+                <input id="slicerWavFile" type="file" accept=".wav,.WAV,.aiff,.aif" style="flex:1" />
+                <label>Thresh(dB)</label><input id="slicerThresh" type="number" value="-42" style="width:48px" />
+                <label>Gap(ms)</label><input id="slicerGap" type="number" value="180" style="width:52px" />
+                <label>Start Key</label><input id="slicerStartNote" type="number" min="36" max="96" value="36" style="width:46px" />
+                <button id="btnAutoSlice" class="primary">Auto-Slice &amp; Map to 61-Key Grid</button>
+              </div>
+            </div>
+          </div>
+          <div id="customZonesTable" class="panel" style="margin-top:8px;max-height:200px;overflow:auto"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ZONE 4: RIGHT SIDEBAR (GENERATORS, IMPORTER, OTS & QA) -->
+    <aside class="sidebar sidebar-right">
+      <div class="panel">
+        <div class="panel-title"><span>Auto-Generators (C Major)</span></div>
+        <div class="col-flex">
+          <div class="row-flex">
+            <select id="genreSelect" style="flex:1">
+              <option value="bollywood_romantic">Bollywood Romantic</option>
+              <option value="sufi_qawwali">Sufi / Qawwali</option>
+              <option value="pop_ballad">Pop Ballad</option>
+              <option value="funk_disco">Funk / Disco</option>
+              <option value="acoustic_unplugged">Acoustic Unplugged</option>
+            </select>
+            <button id="btnGen8Ch" class="primary">1-Click 8-Ch</button>
+          </div>
+          <div class="row-flex">
+            <select id="bassPreset" style="flex:1">
+              <option value="root_fifth">Bass: Root-Fifth Folk</option>
+              <option value="octave_pop">Bass: Octave Pop</option>
+              <option value="sustained_ballad">Bass: Sustained Ballad</option>
+              <option value="syncopated_funk">Bass: Syncopated Funk</option>
+              <option value="walking_jazz">Bass: Walking Jazz</option>
+              <option value="megavoice_slide">Bass: MegaVoice Slide</option>
+            </select>
+            <button id="btnGenBass">Gen Bass</button>
+          </div>
+          <div class="row-flex">
+            <button id="btnGenChords" style="flex:1">Gen Chords</button>
+            <button id="btnGenPadPhrase" style="flex:1">Pad &amp; Phrase</button>
+          </div>
+          <div class="row-flex">
+            <button id="btnTihaiFill" style="flex:1">Tihai Fill</button>
+            <button id="btnHumanize" style="flex:1">Humanize/Swing</button>
+            <button id="btnNormLoudness">Norm</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>Logic Note Repeat (Keys 1–6)</span></div>
+        <div class="row-flex">
+          <button id="btnNoteRepeat">Repeat: OFF</button>
+          <select id="repeatRate">
+            <option value="1/4">1/4</option>
+            <option value="1/8">1/8</option>
+            <option value="1/16" selected>1/16</option>
+            <option value="1/32">1/32</option>
+            <option value="1/8T">1/8T</option>
+            <option value="1/16T">1/16T</option>
+          </select>
+          <select id="repeatSwell">
+            <option value="none">No Swell</option>
+            <option value="ramp_up">Ramp Up</option>
+            <option value="ramp_down">Ramp Down</option>
+            <option value="modwheel">ModWheel</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>Importer &amp; Style Assembly</span></div>
+        <div class="col-flex">
+          <label style="font-size:10px;color:var(--text-1)">Import .STY (SFF1/SFF2/Audio):</label>
+          <input id="importStyFile" type="file" accept=".sty,.STY" />
+          <label style="font-size:10px;color:var(--text-1)">Import MIDI (.mid → Ch 9–16):</label>
+          <input id="importMidiFile" type="file" accept=".mid,.midi" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title"><span>OTS 1–4, MultiPad &amp; Gig Bundle</span></div>
+        <div id="otsList" class="col-flex"></div>
+        <div class="row-flex" style="margin-top:6px">
+          <button id="btnExportPad" style="flex:1">Export .PAD</button>
+          <button id="btnExportGigZip" class="success" style="flex:1">Gig USB .ZIP</button>
+        </div>
+      </div>
+
+      <div class="panel" id="qaPanel">
+        <div class="panel-title"><span>Pre-Export QA Validator</span></div>
+        <div id="qaOutput" style="font-size:11px;color:var(--text-1)">Click Validate to run hardware checks.</div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="webaudio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
